@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanchay – fixed-deposit call list</title>
+<style>
+:root{--ink:#191919;--mute:#5c5c5c;--line:#d9dee5;--bg:#f5f7fa;--blue:#1b64be;--or:#b8480f;--am:#7a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Devanagari","Nirmala UI","FreeSans",sans-serif}
+header{background:var(--blue);color:#fff;padding:14px 16px}
+.wrap{max-width:900px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:24px;margin:0}h2{font-size:16px;margin:0 0 8px}
+header p{margin:2px 0 0}
+.lang button{min-height:44px;padding:0 14px;border:1px solid #fff;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:600}
+.warn{background:#fff3d6;padding:8px 16px;font-size:14px}
+main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px}
+section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:600;padding:0;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label{font-size:14px;color:var(--mute);display:block}
+select,input[type=number]{width:100%;min-height:42px;border:1px solid #9aa5b1;border-radius:6px;padding:0 8px;font:inherit;color:var(--ink);background:#fff}
+.consent{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:4px 0 12px}
+.consent input{width:22px;height:22px;flex:none}
+.go{width:100%;min-height:48px;border:0;border-radius:6px;background:var(--blue);color:#fff;font:600 17px system-ui,"FreeSans",sans-serif;cursor:pointer}
+.verdict{font-size:24px;font-weight:700}.hi{color:var(--or)}.lo{color:var(--blue)}.mid{color:var(--am)}
+.bar{position:relative;height:12px;background:#e6eaef;border-radius:6px;margin:8px 0 4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+ul{list-style:none;padding:0;margin:4px 0 12px}li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+small{color:var(--mute);font-size:14px;display:block}
+.fb{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.fb button{flex:1 1 auto;min-height:44px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:6px;font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #f2a600;outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:720px){main{grid-template-columns:1fr;padding:10px}.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div><h1 data-t="title"></h1><p data-t="tag"></p></div><div class="lang" id="lang"></div></div></header>
+<div class="warn"><div class="wrap" data-t="demo"></div></div>
+<main class="wrap">
+<section><form id="f"></form></section>
+<section id="out" aria-live="polite"><div id="empty"><h2 data-t="offline"></h2><small data-t="note"></small></div><div id="res" hidden></div></section>
+</main>
+<script src="edge_model.js"></script><script src="scorer.js"></script><script src="i18n.js"></script>
+<script>
+const M=window.EDGE_MODEL,L=window.I18N;let lang="en",last=null;
+const cats={job:["admin.","blue-collar","entrepreneur","housemaid","management","retired","self-employed","services","student","technician","unemployed"],marital:["married","single","divorced"],education:["illiterate","basic.4y","basic.6y","basic.9y","high.school","professional.course","university.degree"],housing:["no","yes","unknown"],loan:["no","yes","unknown"],default:["no","yes","unknown"],contact:["cellular","telephone"],month:["mar","apr","may","jun","jul","aug","sep","oct","nov","dec"],day_of_week:["mon","tue","wed","thu","fri"],poutcome:["nonexistent","failure","success"]};
+const sets=[["person",["age","job","marital","education","housing","loan","default"]],["contact",["contact","month","day_of_week","campaign","poutcome","previous"]],["context",["regime"]]];
+const state={age:63,job:"retired",marital:"married",education:"high.school",housing:"no",loan:"no",default:"no",contact:"cellular",month:"oct",day_of_week:"tue",campaign:1,poutcome:"success",previous:1,regime:"low"};
+const typical={age:38,job:"admin.",marital:"married",education:"university.degree",housing:"yes",loan:"no",default:"no",contact:"cellular",month:"may",day_of_week:"mon",campaign:2,poutcome:"nonexistent",previous:0,regime:"high"};
+// Indicator values recorded in the dataset in each interest-rate period
+const macro={low:{"cons.price.idx":94.215,"cons.conf.idx":-40.3,euribor3m:0.8,"nr.employed":4991.6},high:{"cons.price.idx":93.994,"cons.conf.idx":-36.4,euribor3m:4.857,"nr.employed":5191.0}};
+const num=x=>new Intl.NumberFormat(lang==="ne"?"ne-NP":"en",{numberingSystem:lang==="ne"?"deva":"latn"}).format(Math.round(100*x));
+const t=k=>L[lang][k]??k,label=k=>t(k==="contact"?"channel":k),val=(k,v)=>k==="regime"?t(v):(L[lang].v[v]??v);
+function row(s){const r={...s,...macro[s.regime]};if(r.poutcome==="nonexistent")r.previous=0;r.pdays=r.poutcome==="success"?6:999;return r}
+const score=s=>Sanchay.predict(M,row(s));
+function form(){const f=document.getElementById("f"),ok=document.getElementById("ok")?.checked;f.innerHTML=sets.map(([g,ks])=>`<fieldset><legend>${t(g)}</legend><div class="grid">${ks.map(k=>{const o=k==="regime"?["low","high"]:cats[k];return `<label>${label(k)}${o?`<select name="${k}">${o.map(v=>`<option value="${v}"${state[k]===v?" selected":""}>${val(k,v)}</option>`).join("")}</select>`:`<input type="number" name="${k}" min="${k==="age"?18:k==="campaign"?1:0}" max="${k==="age"?100:50}" value="${state[k]}" required>`}</label>`}).join("")}</div></fieldset>`).join("")+`<label class="consent"><input type="checkbox" id="ok"${ok?" checked":""}><span>${t("consent")}</span></label><button class="go">${t("go")}</button>`}
+function result(){const e=document.getElementById("empty"),r=document.getElementById("res");if(!last){r.hidden=true;e.hidden=false;return}e.hidden=true;r.hidden=false;
+const said=`<h2 style="margin-top:14px">${t("said")}</h2><div class="fb">${["yes","no","stop"].map(a=>`<button data-a="${a}">${t(a)}</button>`).join("")}</div><small id="msg"></small>`;
+if(last.d==="rest"){r.innerHTML=`<div class="verdict">■ ${t("r_rest")}</div><p>${t("rest")}</p>`;return}
+const k=last.d,c={high:"hi",mid:"mid",low:"lo"}[k],col={high:"or",mid:"am",low:"blue"}[k];r.innerHTML=`<div class="verdict ${c}">${{high:"▲",mid:"◆",low:"▼"}[k]} ${t("r_"+k)}</div><div>${t("score")}: <strong>${Math.round(100*last.p)}</strong> / 100</div><div class="bar"><i style="width:${100*last.p}%;background:var(--${col})"></i><b style="left:${100*M.later_below}%"></b><b style="left:${100*M.call_from}%"></b></div><small>${t("bands").replaceAll("{a}",num(M.later_below)).replaceAll("{b}",num(M.call_from))}</small><h2 style="margin-top:14px">${t("why")}</h2><ul>${last.why.map(([k,d])=>`<li><span>${label(k)}: ${val(k,last.s[k])}</span><span>${d>0?"▲ "+t("up"):"▼ "+t("down")} ${Math.abs(Math.round(100*d))}</span></li>`).join("")}</ul><small>${t("note")}</small>${said}`}
+const store={get(){try{return JSON.parse(localStorage.getItem("sanchay_q")||"[]")}catch(e){return this.m||[]}},set(q){this.m=q;try{localStorage.setItem("sanchay_q",JSON.stringify(q))}catch(e){}}};
+async function sync(){const q=store.get();if(!q.length)return true;if(location.protocol==="file:")return false;try{const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)});if(r.ok){store.set([]);return true}}catch(e){}return false}
+function draw(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.getElementById("lang").innerHTML=Object.keys(L).map(k=>`<button aria-pressed="${k===lang}" data-l="${k}">${L[k].name}</button>`).join("");form();result()}
+document.getElementById("lang").onclick=e=>{if(e.target.dataset.l){lang=e.target.dataset.l;draw()}};
+document.getElementById("f").oninput=e=>{const k=e.target.name;if(k)state[k]=e.target.type==="number"?+e.target.value:e.target.value};
+document.getElementById("f").onsubmit=e=>{e.preventDefault();if(!document.getElementById("ok").checked){alert(t("need"));return}const s={...state},p=score(s);const why=Object.keys(typical).filter(k=>s[k]!==typical[k]).map(k=>[k,p-score({...s,[k]:typical[k]})]).filter(([,d])=>Math.abs(d)>=.005).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4);const d=s.campaign>6?"rest":p>=M.call_from?"high":p<M.later_below?"low":"mid";last={s,p,why,d};result()};
+document.getElementById("res").onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const s=last.s;store.set([...store.get(),{time:new Date().toISOString(),answer:a,score:+last.p.toFixed(4),job:s.job,education:s.education,contact:s.contact,poutcome:s.poutcome,month:s.month,euribor3m:macro[s.regime].euribor3m,"nr.employed":macro[s.regime]["nr.employed"]}]);const ok=await sync(),n=store.get().length;document.getElementById("msg").textContent=ok?t("synced"):t("saved")+" "+n};
+draw();if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>
